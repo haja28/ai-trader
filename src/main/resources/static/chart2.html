@@ -14,12 +14,15 @@
   label{font-size:13px;color:#94a3b8;white-space:nowrap;display:flex;align-items:center;gap:4px;cursor:pointer}
   #wrap{position:relative}
   #chart{height:calc(100vh - 56px)}
-  #dash{position:absolute;top:10px;left:10px;z-index:5;background:rgba(15,23,42,.92);border:1px solid #334155;
-        border-radius:8px;font-size:12px;min-width:280px;box-shadow:0 4px 16px rgba(0,0,0,.45);overflow:hidden}
+  #dash{position:absolute;top:10px;left:10px;z-index:5;background:rgba(15,23,42,.95);border:1px solid #334155;
+        border-radius:8px;font-size:12px;min-width:320px;max-width:400px;box-shadow:0 4px 16px rgba(0,0,0,.45);overflow:hidden}
   .dash-hdr{padding:6px 12px;background:#1e293b;font-weight:700;color:#38bdf8;font-size:11px;letter-spacing:.5px;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
   .dash-sec{padding:4px 12px;background:#1e293b;font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.4px;border-top:1px solid #334155}
-  #dash div.row{display:flex;justify-content:space-between;gap:12px;padding:3px 12px}
-  #dash b{padding:1px 6px;border-radius:3px;color:#fff;font-size:11px}
+  #dash div.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:3px 12px}
+  #dash div.meta{display:flex;flex-direction:column;line-height:1.2}
+  #dash span.lbl{color:#e2e8f0;font-size:11px}
+  #dash span.guide{color:#64748b;font-size:9.5px;font-weight:400}
+  #dash b{padding:1px 6px;border-radius:3px;color:#fff;font-size:11px;white-space:nowrap}
   .g{background:#16a34a}.r{background:#dc2626}.n{background:#64748b}.o{background:#f97316}.a{background:#06b6d4}.l{background:#84cc16}.p{background:#a855f7}.y{background:#eab308;color:#000!important}
   #alertBox{position:absolute;top:10px;right:10px;z-index:5;font-size:12px;max-width:340px}
   .alert-badge{padding:6px 12px;border-radius:6px;margin-bottom:6px;font-weight:600;display:none;box-shadow:0 2px 8px rgba(0,0,0,.4)}
@@ -47,6 +50,7 @@
   <label><input type="checkbox" id="bo" checked> Traps & BO</label>
   <label><input type="checkbox" id="setup" checked> ATR Setup (1:2 R:R)</label>
   <button id="go">Load</button>
+  <a href="/stocks.html" class="nav-btn" style="color:#a855f7">📋 Stock Watchlist</a>
   <a href="/chart.html" class="nav-btn">← Confluence Chart</a>
   <a href="/" style="color:#94a3b8;font-size:13px;text-decoration:none">← Dashboard</a>
 </header>
@@ -162,38 +166,40 @@ function redraw(){
 
 function dash(is){
   if(!is)return;
-  const row=(k,v,c)=>`<div class="row"><span>${k}</span><b class="${c}">${v}</b></div>`;
+  const row=(k,guide,v,c,star=false)=>`<div class="row"><div class="meta"><span class="lbl">${star?'<span style="color:#f59e0b;font-weight:800;font-size:13px;line-height:1" title="Core Indicator - Never trade against this">* </span>':''}${k}</span>${guide?`<span class="guide">${guide}</span>`:''}</div><b class="${c}">${v}</b></div>`;
   const sec=title=>`<div class="dash-sec">${title}</div>`;
 
-  let h=`<div class="dash-hdr"><span>Institutional Analysis</span><b class="${cls(is.scoreRecommendation)}">${is.scoreRecommendation}</b></div>`;
+  let h=`<div class="dash-hdr"><div><span>Institutional Analysis</span><div style="font-size:9.5px;color:#94a3b8;font-weight:normal">Guide: BUY (≥60) / STRONG BUY (≥75)</div></div><b class="${cls(is.scoreRecommendation)}">${is.scoreRecommendation}</b></div>`;
 
   h+=sec('Confluence Scoring & Signals');
-  h+=row('Institutional Score',`${is.bullScore.toFixed(0)} Bull / ${is.bearScore.toFixed(0)} Bear`,is.bullScore>=70?'g':is.bearScore>=70?'r':'n');
-  h+=row('Rating',is.scoreRecommendation,cls(is.scoreRecommendation));
-  h+=row('Cycle Signal',is.latestSignal,cls(is.latestSignal));
+  h+=row('Institutional Score','Guide: ≥60 BUY | ≥75 Strong',`${is.bullScore.toFixed(0)} Bull / ${is.bearScore.toFixed(0)} Bear`,is.bullScore>=70?'g':is.bearScore>=70?'r':'n');
+  h+=row('Rating','Guide: BUY / STRONG BUY / WATCH',is.scoreRecommendation,cls(is.scoreRecommendation));
+  h+=row('Cycle Signal','Guide: BREAKOUT / PULLBACK / EARLY BUY',is.latestSignal,cls(is.latestSignal));
 
   h+=sec('Multi-Timeframe Trend Confirmation');
-  h+=row('HTF Trend',is.htfTrend,cls(is.htfTrend));
-  h+=row('HTF Confirmation',is.htfConfirmed?'CONFIRMED ✓':'CONFLICT ✗',is.htfConfirmed?'g':'r');
+  h+=row('HTF Trend','Guide: Weekly Bullish (1W)',is.htfTrend,cls(is.htfTrend));
+  h+=row('HTF Confirmation','Guide: Must be CONFIRMED ✓',is.htfConfirmed?'CONFIRMED ✓':'CONFLICT ✗',is.htfConfirmed?'g':'r',true);
 
   h+=sec('Trend & Momentum');
-  h+=row('Trend State',is.bullTrend?'BULL TREND':'NEUTRAL',is.bullTrend?'g':'n');
-  h+=row('RSI (14)',is.rsi.toFixed(1),is.rsi>50?'g':is.rsi<45?'r':'n');
-  h+=row('ADX (14)',is.adx.toFixed(1)+(is.adx>18?' (Trending)':' (Chop)'),is.adx>18?'g':'n');
-  h+=row('MACD Hist',is.macdHist.toFixed(2),is.macdHist>0?'g':'r');
+  h+=row('Trend State','Guide: EMA 20>50>200 & Rising',is.bullTrend?'BULL TREND':'NEUTRAL',is.bullTrend?'g':'n',true);
+  h+=row('RSI (14)','Guide: 50 – 70 Bullish (>70 Overbought)',is.rsi.toFixed(1),is.rsi>50?'g':is.rsi<45?'r':'n');
+  h+=row('ADX (14)','Guide: >18-20 Trending (>25 Strong)',is.adx.toFixed(1)+(is.adx>18?' (Trending)':' (Chop)'),is.adx>18?'g':'n');
+  h+=row('MACD Hist','Guide: >0.00 & Rising Momentum',is.macdHist.toFixed(2),is.macdHist>0?'g':'r');
 
   h+=sec('Volume, Divergence & Traps');
-  h+=row('RVOL',is.rvol.toFixed(2)+'x '+(is.rvol>=1.2?'(Strong)':''),is.rvol>=1.2?'g':'n');
-  h+=row('Divergence',is.divergence,is.divergence==='BULLISH'?'g':is.divergence==='BEARISH'?'r':'n');
-  h+=row('Breakout / Trap',is.breakoutStatus,is.breakoutStatus.includes('Trap')?'o':is.breakoutStatus.includes('BREAKOUT')?'a':'n');
+  h+=row('RVOL','Guide: ≥1.20x Strong (≥2.0x Inst)',is.rvol.toFixed(2)+'x '+(is.rvol>=1.2?'(Strong)':''),is.rvol>=1.2?'g':'n',true);
+  h+=row('Divergence','Guide: BULLISH Divergence / None',is.divergence,is.divergence==='BULLISH'?'g':is.divergence==='BEARISH'?'r':'n');
+  h+=row('Breakout / Trap','Guide: CONFIRMED Breakout (No Trap)',is.breakoutStatus,is.breakoutStatus.includes('Trap')?'o':is.breakoutStatus.includes('BREAKOUT')?'a':'n',true);
 
   h+=sec('S/R Zones & ATR Setup (Min 1:2 R:R)');
-  h+=row('Resistance Zone','$'+is.nearestResistance.toFixed(2),'r');
-  h+=row('Support Zone','$'+is.nearestSupport.toFixed(2),'g');
-  h+=row('ATR Stop Loss','$'+is.atrStopLoss.toFixed(2)+' (R: $'+is.plannedRisk.toFixed(2)+')','r');
-  h+=row('TP2 (Min 1:2 R:R)','$'+is.atrTakeProfit2.toFixed(2)+' (1:2.0x | +$'+is.plannedReward.toFixed(2)+')','g');
-  h+=row('TP3 (1:3 Runner)','$'+is.atrTakeProfit3.toFixed(2)+' (1:3.0x)','g');
-  h+=row('ATR Trailing Stop',is.trailStop>0?'$'+is.trailStop.toFixed(2):'N/A',is.trailStop>0?'r':'n');
+  h+=row('Resistance Zone','Guide: Break & hold above pivot hi','$'+is.nearestResistance.toFixed(2),'r');
+  h+=row('Support Zone','Guide: Hold above key pivot lo','$'+is.nearestSupport.toFixed(2),'g');
+  h+=row('ATR Stop Loss','Guide: Entry - 1.5× ATR (Planned Risk)','$'+is.atrStopLoss.toFixed(2)+' (R: $'+is.plannedRisk.toFixed(2)+')','r',true);
+  h+=row('TP2 (Min 1:2 R:R)','Guide: Entry + 3.0× ATR (Min 1:2 Target)','$'+is.atrTakeProfit2.toFixed(2)+' (1:2.0x | +$'+is.plannedReward.toFixed(2)+')','g');
+  h+=row('TP3 (1:3 Runner)','Guide: Entry + 4.5× ATR (1:3 Target)','$'+is.atrTakeProfit3.toFixed(2)+' (1:3.0x)','g');
+  h+=row('ATR Trailing Stop','Guide: Highest(22) - 3× ATR',is.trailStop>0?'$'+is.trailStop.toFixed(2):'N/A',is.trailStop>0?'r':'n');
+
+  h+=`<div style="padding:4px 12px;background:#1e293b;font-size:9px;color:#f59e0b;border-top:1px solid #334155;letter-spacing:.3px"><b style="color:#f59e0b;background:none;padding:0">*</b> = Core Non-Negotiable Indicator (Must align before trade entry)</div>`;
 
   $('dash').innerHTML=h;
 
@@ -261,6 +267,9 @@ $('tf').onchange=()=>{fillRanges();load()};
 $('p').onchange=load;$('d').onchange=load;
 ['e20','e50','e200','ts','sr','buys','sells','div','bo','setup'].forEach(id=>{if($(id))$(id).onchange=redraw;});
 $('t').addEventListener('keydown',e=>{if(e.key==='Enter')load()});
+const uParams=new URLSearchParams(window.location.search);
+const qTicker=uParams.get('t')||uParams.get('ticker');
+if(qTicker){$('t').value=qTicker.replace(/\.US$/i,'').toUpperCase()}
 fillRanges();load();
 </script>
 </body>

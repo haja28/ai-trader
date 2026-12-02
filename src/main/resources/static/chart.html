@@ -37,8 +37,9 @@
   <label><input type="checkbox" id="lv" checked> Trade levels</label>
   <label><input type="checkbox" id="inst"> Institutional</label>
   <button id="go">Load</button>
-  <a href="/chart2.html" style="color:#38bdf8;font-size:13px;font-weight:600">Institutional Chart →</a>
-  <a href="/" style="color:#94a3b8;font-size:13px">← Dashboard</a>
+  <a href="/stocks.html" class="nav-btn" style="color:#a855f7">📋 Stock Watchlist</a>
+  <a href="/chart2.html" class="nav-btn" style="color:#10b981">🏛️ Institutional Chart</a>
+  <a href="/" style="color:#94a3b8;font-size:13px;text-decoration:none">← Dashboard</a>
 </header>
 <div id="wrap"><div id="msg"></div><div id="dash"></div><div id="chart"></div></div>
 <script>
@@ -188,6 +189,9 @@ $('tf').onchange=()=>{fillRanges();load()};
 $('p').onchange=load;$('d').onchange=load;
 ['ema','sr','st','bo','lv','inst'].forEach(id=>{if($(id))$(id).onchange=redraw;});
 $('t').addEventListener('keydown',e=>{if(e.key==='Enter')load()});
+const uParams=new URLSearchParams(window.location.search);
+const qTicker=uParams.get('t')||uParams.get('ticker');
+if(qTicker){$('t').value=qTicker.replace(/\.US$/i,'').toUpperCase()}
 fillRanges();load();
 </script>
 </body>

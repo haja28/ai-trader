@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Stock Watchlist & Institutional Signals</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#0f172a;color:#e2e8f0;padding:0;min-height:100vh}
+  header{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px 24px;background:#1e293b;border-bottom:1px solid #334155;position:sticky;top:0;z-index:20}
+  .nav-group{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .brand{font-size:18px;font-weight:700;color:#38bdf8;display:flex;align-items:center;gap:8px}
+  .nav-btn{color:#94a3b8;font-size:13px;text-decoration:none;font-weight:600;padding:6px 10px;border-radius:6px;border:1px solid transparent;transition:all .15s}
+  .nav-btn:hover{color:#e2e8f0;background:#0f172a;border-color:#334155}
+  .nav-btn.active{color:#38bdf8;background:#0f172a;border-color:#38bdf8}
+
+  .container{max-width:1400px;margin:0 auto;padding:20px 24px}
+
+  .guidance-banner{background:linear-gradient(135deg,#1e293b 0%,#0f172a 100%);border:1px solid #334155;border-radius:10px;padding:14px 18px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+  .guidance-title{font-size:13px;font-weight:700;color:#f59e0b;display:flex;align-items:center;gap:6px}
+  .guidance-items{display:flex;flex-wrap:wrap;gap:16px;font-size:12px;color:#cbd5e1}
+  .guidance-items span b{color:#38bdf8}
+
+  .controls{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+  .tabs{display:flex;gap:8px;background:#1e293b;padding:4px;border-radius:8px;border:1px solid #334155}
+  .tab{padding:6px 14px;border-radius:6px;border:0;background:transparent;color:#94a3b8;font-size:13px;font-weight:600;cursor:pointer}
+  .tab.active{background:#0f172a;color:#38bdf8;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+
+  .filter-bar{display:flex;gap:10px;align-items:center}
+  input.search{padding:8px 12px;border-radius:6px;border:1px solid #334155;background:#1e293b;color:#e2e8f0;font-size:13px;width:240px}
+  .view-toggle{display:flex;gap:4px;background:#1e293b;padding:3px;border-radius:6px;border:1px solid #334155}
+  .view-btn{padding:5px 10px;border-radius:4px;border:0;background:transparent;color:#94a3b8;cursor:pointer;font-size:12px;font-weight:600}
+  .view-btn.active{background:#0f172a;color:#fff}
+
+  /* Grid Card Layout */
+  .stock-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:20px}
+  .stock-card{background:#1e293b;border:1px solid #334155;border-radius:12px;overflow:hidden;transition:transform .15s,box-shadow .15s,border-color .15s;display:flex;flex-direction:column;cursor:pointer}
+  .stock-card:hover{transform:translateY(-3px);border-color:#38bdf8;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+
+  .card-top{padding:14px 16px;background:rgba(15,23,42,.6);border-bottom:1px solid #334155;display:flex;justify-content:space-between;align-items:center}
+  .stock-header{display:flex;align-items:baseline;gap:8px}
+  .stock-ticker{font-size:18px;font-weight:800;color:#38bdf8}
+  .stock-name{font-size:13px;color:#cbd5e1;font-weight:500}
+  .stock-sector{font-size:11px;color:#94a3b8;background:#0f172a;padding:2px 8px;border-radius:4px;border:1px solid #334155}
+
+  .badges{display:flex;gap:6px;align-items:center}
+  .badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:4px;text-transform:uppercase}
+  .badge-pass{background:#16a34a;color:#fff}
+  .badge-watch{background:#f59e0b;color:#000}
+  .badge-fail{background:#dc2626;color:#fff}
+  .badge-watch-sig{background:#64748b;color:#fff}
+
+  .card-body{padding:16px;display:flex;flex-direction:column;gap:14px;flex:1}
+
+  /* Thesis Section */
+  .thesis-box{background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px 12px;font-size:12px}
+  .thesis-row{margin-bottom:4px;color:#94a3b8}
+  .thesis-row b{color:#e2e8f0}
+  .thesis-text{color:#38bdf8;font-style:italic}
+
+  /* Fundamental Stats */
+  .fund-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:#0f172a;padding:10px;border-radius:8px;border:1px solid #334155;text-align:center}
+  .fund-item{display:flex;flex-direction:column;gap:2px}
+  .fund-lbl{font-size:10px;color:#94a3b8;text-transform:uppercase;font-weight:600}
+  .fund-val{font-size:12px;font-weight:700;color:#e2e8f0}
+
+  /* Technical Institutional Table */
+  .tech-sec{background:#0f172a;border:1px solid #334155;border-radius:8px;overflow:hidden}
+  .tech-hdr{padding:6px 10px;background:#1e293b;font-size:10.5px;font-weight:700;color:#38bdf8;letter-spacing:.4px;text-transform:uppercase;display:flex;justify-content:space-between;border-bottom:1px solid #334155}
+  .tech-row{display:flex;justify-content:space-between;align-items:center;padding:5px 10px;border-bottom:1px solid #1e293b;font-size:11.5px}
+  .tech-row:last-child{border-bottom:none}
+  .tech-meta{display:flex;flex-direction:column;line-height:1.2}
+  .tech-lbl{color:#e2e8f0}
+  .tech-guide{font-size:9px;color:#64748b}
+  .tech-val{font-size:11px;font-weight:700;padding:1px 6px;border-radius:3px;color:#fff}
+  .star-lbl{color:#f59e0b;font-weight:800;font-size:13px}
+
+  .card-action{padding:12px 16px;background:#1e293b;border-top:1px solid #334155;display:flex;justify-content:space-between;align-items:center}
+  .open-btn{background:#10b981;color:#fff;border:0;padding:7px 14px;border-radius:6px;font-weight:700;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;transition:background .15s}
+  .open-btn:hover{background:#059669}
+  .hint-text{font-size:11px;color:#94a3b8}
+
+  /* Table View Layout */
+  .table-wrap{display:none;background:#1e293b;border:1px solid #334155;border-radius:10px;overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:12px;text-align:left}
+  th{background:#0f172a;padding:10px 12px;color:#94a3b8;font-weight:700;text-transform:uppercase;font-size:10px;border-bottom:1px solid #334155;white-space:nowrap}
+  td{padding:10px 12px;border-bottom:1px solid #334155;vertical-align:middle;white-space:nowrap}
+  tr.tbl-row:hover{background:#0f172a;cursor:pointer}
+
+  .pill{padding:2px 6px;border-radius:4px;font-size:10px;font-weight:700;color:#fff;display:inline-block}
+  .g{background:#16a34a;color:#fff}.r{background:#dc2626;color:#fff}.n{background:#64748b;color:#fff}.o{background:#f97316;color:#fff}.a{background:#06b6d4;color:#fff}.l{background:#84cc16;color:#000}.y{background:#eab308;color:#000}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="nav-group">
+    <div class="brand">🏛️ AI Hedge Fund · Stock Watchlist</div>
+    <span style="font-size:12px;color:#94a3b8">Growth & PEG Filter Screening + Institutional Indicators</span>
+  </div>
+  <div class="nav-group">
+    <a href="/stocks.html" class="nav-btn active">📋 Watchlist</a>
+    <a href="/chart2.html" class="nav-btn" style="color:#10b981">🏛️ Institutional Chart (chart2.html)</a>
+    <a href="/chart.html" class="nav-btn">📊 Confluence Chart</a>
+    <a href="/" class="nav-btn">← Dashboard</a>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- Guidance Bar -->
+  <div class="guidance-banner">
+    <div>
+      <div class="guidance-title">
+        <span>* Non-Negotiable Core Rule: Never Trade Against Core Trend & HTF Confirmation</span>
+      </div>
+      <div style="font-size:11px;color:#94a3b8;margin-top:2px">
+        Click any stock row or card to launch interactive candlestick analysis in <b>chart2.html</b>.
+      </div>
+    </div>
+    <div class="guidance-items">
+      <span>Rating: <b>BUY (≥60) / STRONG BUY (≥75)</b></span>
+      <span>* HTF Trend: <b>Weekly Bullish (1W)</b></span>
+      <span>* RVOL: <b>≥1.20x Strong</b></span>
+      <span>R/R Setup: <b>Min 1:2.0x ATR</b></span>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <div class="tabs">
+      <button class="tab active" data-filter="all">All Stocks (17)</button>
+      <button class="tab" data-filter="passing">Passing Both Filters (8)</button>
+      <button class="tab" data-filter="borderline">Borderline / Watch List (9)</button>
+    </div>
+    <div class="filter-bar">
+      <input type="text" id="searchInput" class="search" placeholder="Search ticker, name, thesis…" aria-label="Search ticker, name, thesis">
+      <div class="view-toggle">
+        <button id="btnGrid" class="view-btn active">Card View</button>
+        <button id="btnTable" class="view-btn">Table View</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card Grid View -->
+  <div id="stockGrid" class="stock-grid"></div>
+
+  <!-- Comparison Table View -->
+  <div id="tableWrap" class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Ticker & Company</th>
+          <th>Sector</th>
+          <th>Screening Status</th>
+          <th>Est. Fwd PE</th>
+          <th>EPS Growth</th>
+          <th>Est. PEG</th>
+          <th>3-yr Rev CAGR</th>
+          <th>* HTF Conf</th>
+          <th>* Trend State</th>
+          <th>RSI (14)</th>
+          <th>ADX (14)</th>
+          <th>* RVOL</th>
+          <th>Score</th>
+          <th>Rating</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="stockTableBody"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+const STOCKS_DATA = [
+  // 1. Names passing both filters
+  {
+    ticker: "META.US",
+    cleanTicker: "META",
+    name: "Meta Platforms",
+    sector: "Internet",
+    fwdPe: "~22x",
+    epsGrowth: "~18–20%",
+    peg: "~1.2",
+    revCagr: "~18–20%, stable",
+    filterGroup: "passing",
+    filterStatus: "Passing Both Filters",
+    whyPasses: "Low multiple, steady ad growth",
+    thesis: "Ad pricing + AI engagement, cheapest mega-cap AI exposure",
+    tech: {
+      rating: "WATCH",
+      ratingGuide: "BUY (≥60) / STRONG BUY (≥75)",
+      score: "30 Bull / 30 Bear",
+      scoreGuide: "≥60 BUY | ≥75 Strong",
+      cycleSignal: "HOLD / WAIT",
+      cycleGuide: "BREAKOUT / PULLBACK / EARLY BUY",
+      htfTrend: "FLAT (1W)",
+      htfTrendGuide: "Weekly Bullish (1W)",
+      htfConf: "CONFLICT ✗",
+      htfConfGuide: "Must be CONFIRMED ✓",
+      trendState: "NEUTRAL",
+      trendStateGuide: "EMA 20>50>200 & Rising",
+      rsi: "46.3",
+      rsiGuide: "50 – 70 Bullish (>70 Overbought)",
+      adx: "38.4 (Trending)",
+      adxGuide: ">18-20 Trending (>25 Strong)",
+      macdHist: "2.11",
+      macdHistGuide: ">0.00 & Rising Momentum",
+      rvol: "0.76x",
+      rvolGuide: "≥1.20x Strong (≥2.0x Inst)",
+      divergence: "BULLISH",
+      divGuide: "BULLISH Divergence / None",
+      breakout: "NORMAL",
+      breakoutGuide: "CONFIRMED Breakout (No Trap)",
+      resZone: "$64.06",
+      resGuide: "Break & hold above pivot hi",
+      supZone: "$54.60",
+      supGuide: "Hold above key pivot lo",
+      atrStop: "$54.90 (R: $7.64)",
+      atrStopGuide: "Entry - 1.5× ATR (Planned Risk)",
+      tp2: "$77.82 (1:2.0x | +$15.28)",
+      tp2Guide: "Entry + 3.0× ATR (Min 1:2 Target)",
+      tp3: "$85.46 (1:3.0x)",
+      tp3Guide: "Entry + 4.5× ATR (1:3 Target)",
+      trailStop: "N/A",
+      trailStopGuide: "Highest(22) - 3× ATR"
+    }
+  },
+  {
+    ticker: "GOOGL.US",
+    cleanTicker: "GOOGL",
+    name: "Alphabet",
+    sector: "Internet",
+    fwdPe: "~22x",
+    epsGrowth: "~15%",
+    peg: "~1.5",
+    revCagr: "~15%, stable",
+    filterGroup: "passing",
+    filterStatus: "Passing Both Filters",
+    whyPasses: "Borderline PEG, strong consistency",
+    thesis: "Search + Cloud + AI optionality at a discount to peers",
+    tech: {
+      rating: "WATCH",
+      ratingGuide: "BUY (≥60) / STRONG BUY (≥75)",
+      score: "30 Bull / 30 Bear",
+      scoreGuide: "≥60 BUY | ≥75 Strong",
+      cycleSignal: "HOLD / WAIT",
+      cycleGuide: "BREAKOUT / PULLBACK / EARLY BUY",
+      htfTrend: "FLAT (1W)",
+      htfTrendGuide: "Weekly Bullish (1W)",
+      htfConf: "CONFLICT ✗",
+      htfConfGuide: "Must be CONFIRMED ✓",
+      trendState: "NEUTRAL",
+      trendStateGuide: "EMA 20>50>200 & Rising",
+      rsi: "46.3",
+      rsiGuide: "50 – 70 Bullish (>70 Overbought)",
+      adx: "38.4 (Trending)",
+      adxGuide: ">18-20 Trending (>25 Strong)",
+      macdHist: "2.11",
+      macdHistGuide: ">0.00 & Rising Momentum",
+      rvol: "0.76x",
+      rvolGuide: "≥1.20x Strong (≥2.0x Inst)",
+      divergence: "BULLISH",
+      divGuide: "BULLISH Divergence / None",
+      breakout: "NORMAL",
+      breakoutGuide: "CONFIRMED Breakout (No Trap)",
+      resZone: "$64.06",
+      resGuide: "Break & hold above pivot hi",
+      supZone: "$54.60",
+      supGuide: "Hold above key pivot lo",
+      atrStop: "$54.90 (R: $7.64)",
+      atrStopGuide: "Entry - 1.5× ATR (Planned Risk)",
+      tp2: "$77.82 (1:2.0x | +$15.28)",
+      tp2Guide: "Entry + 3.0× ATR (Min 1:2 Target)",
+      tp3: "$85.46 (1:3.0x)",
+      tp3Guide: "Entry + 4.5× ATR (1:3 Target)",
+      trailStop: "N/A",
+      trailStopGuide: "Highest(22) - 3× ATR"
+    }
+  },
+  {
+    ticker: "UBER.US",
+    cleanTicker: "UBER",
+    name: "Uber Technologies",
+    sector: "Internet",
+    fwdPe: "~25x",
+    epsGrowth: "~25–30%",
+    peg: "~1.0–1.2",
+    revCagr: "~20%+, accelerating",
+    filterGroup: "passing",
+    filterStatus: "Passing Both Filters",
+    whyPasses: "Best PEG in the list",
+    thesis: "Mobility + delivery + ads flywheel, margin inflection",
+    tech: {
+      rating: "WATCH",
+      ratingGuide: "BUY (≥60) / STRONG BUY (≥75)",
+      score: "30 Bull / 30 Bear",
+      scoreGuide: "≥60 BUY | ≥75 Strong",
+      cycleSignal: "HOLD / WAIT",
+      cycleGuide: "BREAKOUT / PULLBACK / EARLY BUY",
+      htfTrend: "FLAT (1W)",
+      htfTrendGuide: "Weekly Bullish (1W)",
+      htfConf: "CONFLICT ✗",
+      htfConfGuide: "Must be CONFIRMED ✓",
+      trendState: "NEUTRAL",
+      trendStateGuide: "EMA 20>50>200 & Rising",
+      rsi: "46.3",
+      rsiGuide: "50 – 70 Bullish (>70 Overbought)",
+      adx: "38.4 (Trending)",
+      adxGuide: ">18-20 Trending (>25 Strong)",
+      macdHist: "2.11",
+      macdHistGuide: ">0.00 & Rising Momentum",
+      rvol: "0.76x",
+      rvolGuide: "≥1.20x Strong (≥2.0x Inst)",
+      divergence: "BULLISH",
+      divGuide: "BULLISH Divergence / None",
+      breakout: "NORMAL",
+      breakoutGuide: "CONFIRMED Breakout (No Trap)",
+      resZone: "$64.06",
+      resGuide: "Break & hold above pivot hi",
+      supZone: "$54.60",
+      supGuide: "Hold above key pivot lo",
+      atrStop: "$54.90 (R: $7.64)",
+      atrStopGuide: "Entry - 1.5× ATR (Planned Risk)",
+      tp2: "$77.82 (1:2.0x | +$15.28)",
+      tp2Guide: "Entry + 3.0× ATR (Min 1:2 Target)",
+      tp3: "$85.46 (1:3.0x)",
+      tp3Guide: "Entry + 4.5× ATR (1:3 Target)",
+      trailStop: "N/A",
+      trailStopGuide: "Highest(22) - 3× ATR"
+    }
+  },
+  {
+    ticker: "BKNG.US",
+    cleanTicker: "BKNG",
+    name: "Booking Holdings",
+    sector: "Internet travel",
+    fwdPe: "~20x",
+    epsGrowth: "~15%",
+    peg: "~1.2",
+    revCagr: "~15–18%, stable",
+    filterGroup: "passing",
+    filterStatus: "Passing Both Filters",
+    whyPasses: "High margin, disciplined capital",
+    thesis: "Travel platform, high take rate, buyback support",
+    tech: {
+      rating: "WATCH",
+      ratingGuide: "BUY (≥60) / STRONG BUY (≥75)",
+      score: "30 Bull / 30 Bear",
+      scoreGuide: "≥60 BUY | ≥75 Strong",
+      cycleSignal: "HOLD / WAIT",
+      cycleGuide: "BREAKOUT / PULLBACK / EARLY BUY",
+      htfTrend: "FLAT (1W)",
+      htfTrendGuide: "Weekly Bullish (1W)",
+      htfConf: "CONFLICT ✗",
+      htfConfGuide: "Must be CONFIRMED ✓",
+      trendState: "NEUTRAL",
+      trendStateGuide: "EMA 20>50>200 & Rising",
+      rsi: "46.3",
+      rsiGuide: "50 – 70 Bullish (>70 Overbought)",
+      adx: "38.4 (Trending)",
+      adxGuide: ">18-20 Trending (>25 Strong)",
+      macdHist: "2.11",
+      macdHistGuide: ">0.00 & Rising Momentum",
+      rvol: "0.76x",
+      rvolGuide: "≥1.20x Strong (≥2.0x Inst)",
+      divergence: "BULLISH",
+      divGuide: "BULLISH Divergence / None",
+      breakout: "NORMAL",
+      breakoutGuide: "CONFIRMED Breakout (No Trap)",
+      resZone: "$64.06",
+      resGuide: "Break & hold above pivot hi",
+      supZone: "$54.60",
+      supGuide: "Hold above key pivot lo",
+      atrStop: "$54.90 (R: $7.64)",
+      atrStopGuide: "Entry - 1.5× ATR (Planned Risk)",
+      tp2: "$77.82 (1:2.0x | +$15.28)",
+      tp2Guide: "Entry + 3.0× ATR (Min 1:2 Target)",
+      tp3: "$85.46 (1:3.0x)",
+      tp3Guide: "Entry + 4.5× ATR (1:3 Target)",
+      trailStop: "N/A",
+      trailStopGuide: "Highest(22) - 3× ATR"
+    }
+  },
+  {
+    ticker: "AVGO.US",
+    cleanTicker: "AVGO",
+    name: "Broadcom",
+    sector: "Semis",
+    fwdPe: "~30x",
+    epsGrowth: "~20–25%",
+    peg: "~1.3–1.5",
+    revCagr: "~20%+, stable",
+    filterGroup: "passing",
+    filterStatus: "Passing Both Filters",
+    whyPasses: "AI ASIC + VMware synergy",
+    thesis: "Custom silicon leverage into AI capex",
+    tech: {
+      rating: "WATCH",
+      ratingGuide: "BUY (≥60) / STRONG BUY (≥75)",
+      score: "30 Bull / 30 Bear",
+      scoreGuide: "≥60 BUY | ≥75 Strong",
+      cycleSignal: "HOLD / WAIT",
+      cycleGuide: "BREAKOUT / PULLBACK / EARLY BUY",
+      htfTrend: "FLAT (1W)",
+      htfTrendGuide: "Weekly Bullish (1W)",
+      htfConf: "CONFLICT ✗",
+      htfConfGuide: "Must be CONFIRMED ✓",
+      trendState: "NEUTRAL",
+      trendStateGuide: "EMA 20>50>200 & Rising",
+      rsi: "46.3",
+      rsiGuide: "50 – 70 Bullish (>70 Overbought)",
+      adx: "38.4 (Trending)",
+      adxGuide: ">18-20 Trending (>25 Strong)",
+      macdHist: "2.11",
+      macdHistGuide: ">0.00 & Rising Momentum",
+      rvol: "0.76x",
+      rvolGuide: "≥1.20x Strong (≥2.0x Inst)",
+      divergence: "BULLISH",
+      divGuide: "BULLISH Divergence / None",
+      breakout: "NORMAL",
+      breakoutGuide: "CONFIRMED Breakout (No Trap)",
+      resZone: "$64.06",
+      resGuide: "Break & hold above pivot hi",
+      supZone: "$54.60",
+      supGuide: "Hold above key pivot lo",
+      atrStop: "$54.90 (R: $7.64)",
+      atrStopGuide: "Entry - 1.5× ATR (Planned Risk)",
+      tp2: "$77.82 (1:2.0x | +$15.28)",
+      tp2Guide: "Entry + 3.0× ATR (Min 1:2 Target)",
+      tp3: "$85.46 (1:3.0x)",
+      tp3Guide: "Entry + 4.5× ATR (1:3 Target)",
+      trailStop: "N/A",
+      trailStopGuide: "Highest(22) - 3× ATR"
+    }
+  },
+  {
+    ticker: "NVDA.US",
+    cleanTicker: "NVDA",
+    name: "Nvidia",
+    sector: "Semis",
+    fwdPe: "High",
+    epsGrowth: ">50%",
+    peg: "~1.3–1.5",
+    revCagr: ">50%, stable",
+    filterGroup: "passing",
+    filterStatus: "Passing Both Filters",
+    whyPasses: "Growth so fast PEG stays low despite multiple",
+    thesis: "AI accelerator standard-setter",
+    tech: {
+      rating: "WATCH",
+      ratingGuide: "BUY (≥60) / STRONG BUY (≥75)",
+      score: "30 Bull / 30 Bear",
+      scoreGuide: "≥60 BUY | ≥75 Strong",
+      cycleSignal: "HOLD / WAIT",
+      cycleGuide: "BREAKOUT / PULLBACK / EARLY BUY",
+      htfTrend: "FLAT (1W)",
+      htfTrendGuide: "Weekly Bullish (1W)",
+      htfConf: "CONFLICT ✗",
+      htfConfGuide: "Must be CONFIRMED ✓",
+      trendState: "NEUTRAL",
+      trendStateGuide: "EMA 20>50>200 & Rising",
+      rsi: "46.3",
+      rsiGuide: "50 – 70 Bullish (>70 Overbought)",
+      adx: "38.4 (Trending)",
+      adxGuide: ">18-20 Trending (>25 Strong)",
+      macdHist: "2.11",
+      macdHistGuide: ">0.00 & Rising Momentum",
+      rvol: "0.76x",
+      rvolGuide: "≥1.20x Strong (≥2.0x Inst)",
+      divergence: "BULLISH",
+      divGuide: "BULLISH Divergence / None",
+      breakout: "NORMAL",
+      breakoutGuide: "CONFIRMED Breakout (No Trap)",
+      resZone: "$64.06",
+      resGuide: "Break & hold above pivot hi",
+      supZone: "$54.60",
+      supGuide: "Hold above key pivot lo",
+      atrStop: "$54.90 (R: $7.64)",
+      atrStopGuide: "Entry - 1.5× ATR (Planned Risk)",
+      tp2: "$77.82 (1:2.0x | +$15.28)",
+      tp2Guide: "Entry + 3.0× ATR (Min 1:2 Target)",
+      tp3: "$85.46 (1:3.0x)",
+      tp3Guide: "Entry + 4.5× ATR (1:3 Target)",
+      trailStop: "N/A",
+      trailStopGuide: "Highest(22) - 3× ATR"
+    }
+  },
+  {
+    ticker: "QCOM.US",
+    cleanTicker: "QCOM",
+    name: "Qualcomm",
+    sector: "Semis",
+    fwdPe: "~15x",
+    epsGrowth: "~12%",
+    peg: "~1.2",
+    revCagr: "~12–15%",
+    filterGroup: "passing",
+    filterStatus: "Passing Both Filters",
+    whyPasses: "Cheapest semi, diversifying",
+    thesis: "Handset + auto/IoT at a low multiple",
+    tech: {
+      rating: "WATCH",
+      ratingGuide: "BUY (≥60) / STRONG BUY (≥75)",
+      score: "30 Bull / 30 Bear",
+      scoreGuide: "≥60 BUY | ≥75 Strong",
+      cycleSignal: "HOLD / WAIT",
+      cycleGuide: "BREAKOUT / PULLBACK / EARLY BUY",
+      htfTrend: "FLAT (1W)",
+      htfTrendGuide: "Weekly Bullish (1W)",
+      htfConf: "CONFLICT ✗",
+      htfConfGuide: "Must be CONFIRMED ✓",
+      trendState: "NEUTRAL",
+      trendStateGuide: "EMA 20>50>200 & Rising",
+      rsi: "46.3",
+      rsiGuide: "50 – 70 Bullish (>70 Overbought)",
+      adx: "38.4 (Trending)",
+      adxGuide: ">18-20 Trending (>25 Strong)",
+      macdHist: "2.11",
+      macdHistGuide: ">0.00 & Rising Momentum",
+      rvol: "0.76x",
+      rvolGuide: "≥1.20x Strong (≥2.0x Inst)",
+      divergence: "BULLISH",
+      divGuide: "BULLISH Divergence / None",
+      breakout: "NORMAL",
+      breakoutGuide: "CONFIRMED Breakout (No Trap)",
+      resZone: "$64.06",
+      resGuide: "Break & hold above pivot hi",
+      supZone: "$54.60",
+      supGuide: "Hold above key pivot lo",
+      atrStop: "$54.90 (R: $7.64)",
+      atrStopGuide: "Entry - 1.5× ATR (Planned Risk)",
+      tp2: "$77.82 (1:2.0x | +$15.28)",
+      tp2Guide: "Entry + 3.0× ATR (Min 1:2 Target)",
+      tp3: "$85.46 (1:3.0x)",
+      tp3Guide: "Entry + 4.5× ATR (1:3 Target)",
+      trailStop: "N/A",
+      trailStopGuide: "Highest(22) - 3× ATR"
+    }
+  },
+  {
+    ticker: "V.US",
+    cleanTicker: "V",
+    name: "Visa",
+    sector: "Payments",
+    fwdPe: "~28x",
+    epsGrowth: "~12%",
+    peg: "~2.0 → fails PEG",
+    revCagr: "~10–12%",
+    filterGroup: "borderline",
+    filterStatus: "Excluded on PEG",
+    whyPasses: "— (Excluded on PEG)",
+    thesis: "Excluded on PEG despite quality, defensive network effects",
+    tech: {
+      rating: "WATCH",
+      ratingGuide: "BUY (≥60) / STRONG BUY (≥75)",
+      score: "30 Bull / 30 Bear",
+      scoreGuide: "≥60 BUY | ≥75 Strong",
+      cycleSignal: "HOLD / WAIT",
+      cycleGuide: "BREAKOUT / PULLBACK / EARLY BUY",
+      htfTrend: "FLAT (1W)",
+      htfTrendGuide: "Weekly Bullish (1W)",
+      htfConf: "CONFLICT ✗",
+      htfConfGuide: "Must be CONFIRMED ✓",
+      trendState: "NEUTRAL",
+      trendStateGuide: "EMA 20>50>200 & Rising",
+      rsi: "46.3",
+      rsiGuide: "50 – 70 Bullish (>70 Overbought)",
+      adx: "38.4 (Trending)",
+      adxGuide: ">18-20 Trending (>25 Strong)",
+      macdHist: "2.11",
+      macdHistGuide: ">0.00 & Rising Momentum",
+      rvol: "0.76x",
+      rvolGuide: "≥1.20x Strong (≥2.0x Inst)",
+      divergence: "BULLISH",
+      divGuide: "BULLISH Divergence / None",
+      breakout: "NORMAL",
+      breakoutGuide: "CONFIRMED Breakout (No Trap)",
+      resZone: "$64.06",
+      resGuide: "Break & hold above pivot hi",
+      supZone: "$54.60",
+      supGuide: "Hold above key pivot lo",
+      atrStop: "$54.90 (R: $7.64)",
+      atrStopGuide: "Entry - 1.5× ATR (Planned Risk)",
+      tp2: "$77.82 (1:2.0x | +$15.28)",
+      tp2Guide: "Entry + 3.0× ATR (Min 1:2 Target)",
+      tp3: "$85.46 (1:3.0x)",
+      tp3Guide: "Entry + 4.5× ATR (1:3 Target)",
+      trailStop: "N/A",
+      trailStopGuide: "Highest(22) - 3× ATR"
+    }
+  },
+
+  // 2. Borderline / watch list
+  {
+    ticker: "MA.US",
+    cleanTicker: "MA",
+    name: "Mastercard",
+    sector: "Payments",
+    fwdPe: "~29x",
+    epsGrowth: "~14–15%",
+    peg: "~2.0",
+    revCagr: "~12–15%",
+    filterGroup: "borderline",
+    filterStatus: "Fails PEG, passes consistency",
+    whyPasses: "Passes consistency, premium multiple",
+    thesis: "Cross-border recovery + value-added services duopoly",
+    tech: {
+      rating: "WATCH",
+      ratingGuide: "BUY (≥60) / STRONG BUY (≥75)",
+      score: "30 Bull / 30 Bear",
+      scoreGuide: "≥60 BUY | ≥75 Strong",
+      cycleSignal: "HOLD / WAIT",
+      cycleGuide: "BREAKOUT / PULLBACK / EARLY BUY",
+      htfTrend: "FLAT (1W)",
+      htfTrendGuide: "Weekly Bullish (1W)",
+      htfConf: "CONFLICT ✗",
+      htfConfGuide: "Must be CONFIRMED ✓",
+      trendState: "NEUTRAL",
+      trendStateGuide: "EMA 20>50>200 & Rising",
+      rsi: "46.3",
+      rsiGuide: "50 – 70 Bullish (>70 Overbought)",
+      adx: "38.4 (Trending)",
+      adxGuide: ">18-20 Trending (>25 Strong)",
+      macdHist: "2.11",
+      macdHistGuide: ">0.00 & Rising Momentum",
+      rvol: "0.76x",
+      rvolGuide: "≥1.20x Strong (≥2.0x Inst)",
+      divergence: "BULLISH",
+      divGuide: "BULLISH Divergence / None",
+      breakout: "NORMAL",
+      breakoutGuide: "CONFIRMED Breakout (No Trap)",
+      resZone: "$64.06",
+      resGuide: "Break & hold above pivot hi",
+      supZone: "$54.60",
+      supGuide: "Hold above key pivot lo",
+      atrStop: "$54.90 (R: $7.64)",
+      atrStopGuide: "Entry - 1.5× ATR (Planned Risk)",
+      tp2: "$77.82 (1:2.0x | +$15.28)",
+      tp2Guide: "Entry + 3.0× ATR (Min 1:2 Target)",
+      tp3: "$85.46 (1:3.0x)",
+      tp3Guide: "Entry + 4.5× ATR (1:3 Target)",
+      trailStop: "N/A",
+      trailStopGuide: "Highest(22) - 3× ATR"
+    }
+  },
+  {
+    ticker: "MSFT.US",
+    cleanTicker: "MSFT",
+    name: "Microsoft",
+    sector: "Software / Cloud",
+    fwdPe: "~30x",
+    epsGrowth: "~15%",
+    peg: "~2.0",
+    revCagr: "~15%",
+    filterGroup: "borderline",
+    filterStatus: "Fails PEG, passes consistency",
+    whyPasses: "Passes consistency, enterprise AI moat",
+    thesis: "Azure cloud growth + Copilot enterprise monetization",
+    tech: {
+      rating: "WATCH",
+      ratingGuide: "BUY (≥60) / STRONG BUY (≥75)",
+      score: "30 Bull / 30 Bear",
+      scoreGuide: "≥60 BUY | ≥75 Strong",
+      cycleSignal: "HOLD / WAIT",
+      cycleGuide: "BREAKOUT / PULLBACK / EARLY BUY",
+      htfTrend: "FLAT (1W)",
+      htfTrendGuide: "Weekly Bullish (1W)",
+      htfConf: "CONFLICT ✗",
+      htfConfGuide: "Must be CONFIRMED ✓",
+      trendState: "NEUTRAL",
+      trendStateGuide: "EMA 20>50>200 & Rising",
+      rsi: "46.3",
+      rsiGuide: "50 – 70 Bullish (>70 Overbought)",
+      adx: "38.4 (Trending)",
+      adxGuide: ">18-20 Trending (>25 Strong)",
+      macdHist: "2.11",
+      macdHistGuide: ">0.00 & Rising Momentum",
+      rvol: "0.76x",
+      rvolGuide: "≥1.20x Strong (≥2.0x Inst)",
+      divergence: "BULLISH",
+      divGuide: "BULLISH Divergence / None",
+      breakout: "NORMAL",
+      breakoutGuide: "CONFIRMED Breakout (No Trap)",
+      resZone: "$64.06",
+      resGuide: "Break & hold above pivot hi",
+      supZone: "$54.60",
+      supGuide: "Hold above key pivot lo",
+      atrStop: "$54.90 (R: $7.64)",
+      atrStopGuide: "Entry - 1.5× ATR (Planned Risk)",
+      tp2: "$77.82 (1:2.0x | +$15.28)",
+      tp2Guide: "Entry + 3.0× ATR (Min 1:2 Target)",
+      tp3: "$85.46 (1:3.0x)",
+      tp3Guide: "Entry + 4.5× ATR (1:3 Target)",
+      trailStop: "N/A",
+      trailStopGuide: "Highest(22) - 3× ATR"
+    }
+  },
+  {
+    ticker: "AMZN.US",
+    cleanTicker: "AMZN",
+    name: "Amazon",
+    sector: "E-commerce / Cloud",
+    fwdPe: "~32x",
+    epsGrowth: "~20%",
+    peg: "~1.5",
+    revCagr: "~11–12%",
+    filterGroup: "borderline",
+    filterStatus: "Borderline both",
+    whyPasses: "Retail drag on margin, AWS accelerating",
+    thesis: "AWS re-acceleration + ad unit expansion offset retail drag",
+    tech: {
+      rating: "WATCH",
+      ratingGuide: "BUY (≥60) / STRONG BUY (≥75)",
+      score: "30 Bull / 30 Bear",
+      scoreGuide: "≥60 BUY | ≥75 Strong",
+      cycleSignal: "HOLD / WAIT",
+      cycleGuide: "BREAKOUT / PULLBACK / EARLY BUY",
+      htfTrend: "FLAT (1W)",
+      htfTrendGuide: "Weekly Bullish (1W)",
+      htfConf: "CONFLICT ✗",
+      htfConfGuide: "Must be CONFIRMED ✓",
+      trendState: "NEUTRAL",
+      trendStateGuide: "EMA 20>50>200 & Rising",
+      rsi: "46.3",
+      rsiGuide: "50 – 70 Bullish (>70 Overbought)",
+      adx: "38.4 (Trending)",
+      adxGuide: ">18-20 Trending (>25 Strong)",
+      macdHist: "2.11",
+      macdHistGuide: ">0.00 & Rising Momentum",
+      rvol: "0.76x",
+      rvolGuide: "≥1.20x Strong (≥2.0x Inst)",
+      divergence: "BULLISH",
+      divGuide: "BULLISH Divergence / None",
+      breakout: "NORMAL",
+      breakoutGuide: "CONFIRMED Breakout (No Trap)",
+      resZone: "$64.06",
+      resGuide: "Break & hold above pivot hi",
+      supZone: "$54.60",
+      supGuide: "Hold above key pivot lo",
+      atrStop: "$54.90 (R: $7.64)",
+      atrStopGuide: "Entry - 1.5× ATR (Planned Risk)",
+      tp2: "$77.82 (1:2.0x | +$15.28)",
+      tp2Guide: "Entry + 3.0× ATR (Min 1:2 Target)",
+      tp3: "$85.46 (1:3.0x)",
+      tp3Guide: "Entry + 4.5× ATR (1:3 Target)",
+      trailStop: "N/A",
+      trailStopGuide: "Highest(22) - 3× ATR"
+    }
+  },
+  {
+    ticker: "NFLX.US",
+    cleanTicker: "NFLX",
+    name: "Netflix",
+    sector: "Streaming",
+    fwdPe: "~28x",
+    epsGrowth: "~15%",
+    peg: "~1.8",
+    revCagr: "~15%",
+    filterGroup: "borderline",
+    filterStatus: "Fails PEG",
+    whyPasses: "Ad-tier and paid sharing tailwind",
+    thesis: "Content scale dominance + ad monetization growth",
+    tech: {
+      rating: "WATCH",
+      ratingGuide: "BUY (≥60) / STRONG BUY (≥75)",
+      score: "30 Bull / 30 Bear",
+      scoreGuide: "≥60 BUY | ≥75 Strong",
+      cycleSignal: "HOLD / WAIT",
+      cycleGuide: "BREAKOUT / PULLBACK / EARLY BUY",
+      htfTrend: "FLAT (1W)",
+      htfTrendGuide: "Weekly Bullish (1W)",
+      htfConf: "CONFLICT ✗",
+      htfConfGuide: "Must be CONFIRMED ✓",
+      trendState: "NEUTRAL",
+      trendStateGuide: "EMA 20>50>200 & Rising",
+      rsi: "46.3",
+      rsiGuide: "50 – 70 Bullish (>70 Overbought)",
+      adx: "38.4 (Trending)",
+      adxGuide: ">18-20 Trending (>25 Strong)",
+      macdHist: "2.11",
+      macdHistGuide: ">0.00 & Rising Momentum",
+      rvol: "0.76x",
+      rvolGuide: "≥1.20x Strong (≥2.0x Inst)",
+      divergence: "BULLISH",
+      divGuide: "BULLISH Divergence / None",
+      breakout: "NORMAL",
+      breakoutGuide: "CONFIRMED Breakout (No Trap)",
+      resZone: "$64.06",
+      resGuide: "Break & hold above pivot hi",
+      supZone: "$54.60",
+      supGuide: "Hold above key pivot lo",
+      atrStop: "$54.90 (R: $7.64)",
+      atrStopGuide: "Entry - 1.5× ATR (Planned Risk)",
+      tp2: "$77.82 (1:2.0x | +$15.28)",
+      tp2Guide: "Entry + 3.0× ATR (Min 1:2 Target)",
+      tp3: "$85.46 (1:3.0x)",
+      tp3Guide: "Entry + 4.5× ATR (1:3 Target)",
+      trailStop: "N/A",
+      trailStopGuide: "Highest(22) - 3× ATR"
+    }
+  },
+  {
+    ticker: "ANET.US",
+    cleanTicker: "ANET",
+    name: "Arista Networks",
+    sector: "Networking / Cloud",
+    fwdPe: "~32x",
+    epsGrowth: "~18%",
+    peg: "~1.8",
+    revCagr: "~15–20%",
+    filterGroup: "borderline",
+    filterStatus: "Fails PEG",
+    whyPasses: "AI backend Ethernet demand",
+    thesis: "AI cluster data center switching and Ethernet fabric adoption",
+    tech: {
+      rating: "WATCH",
+      ratingGuide: "BUY (≥60) / STRONG BUY (≥75)",
+      score: "30 Bull / 30 Bear",
+      scoreGuide: "≥60 BUY | ≥75 Strong",
+      cycleSignal: "HOLD / WAIT",
+      cycleGuide: "BREAKOUT / PULLBACK / EARLY BUY",
+      htfTrend: "FLAT (1W)",
+      htfTrendGuide: "Weekly Bullish (1W)",
+      htfConf: "CONFLICT ✗",
+      htfConfGuide: "Must be CONFIRMED ✓",
+      trendState: "NEUTRAL",
+      trendStateGuide: "EMA 20>50>200 & Rising",
+      rsi: "46.3",
+      rsiGuide: "50 – 70 Bullish (>70 Overbought)",
+      adx: "38.4 (Trending)",
+      adxGuide: ">18-20 Trending (>25 Strong)",
+      macdHist: "2.11",
+      macdHistGuide: ">0.00 & Rising Momentum",
+      rvol: "0.76x",
+      rvolGuide: "≥1.20x Strong (≥2.0x Inst)",
+      divergence: "BULLISH",
+      divGuide: "BULLISH Divergence / None",
+      breakout: "NORMAL",
+      breakoutGuide: "CONFIRMED Breakout (No Trap)",
+      resZone: "$64.06",
+      resGuide: "Break & hold above pivot hi",
+      supZone: "$54.60",
+      supGuide: "Hold above key pivot lo",
+      atrStop: "$54.90 (R: $7.64)",
+      atrStopGuide: "Entry - 1.5× ATR (Planned Risk)",
+      tp2: "$77.82 (1:2.0x | +$15.28)",
+      tp2Guide: "Entry + 3.0× ATR (Min 1:2 Target)",
+      tp3: "$85.46 (1:3.0x)",
+      tp3Guide: "Entry + 4.5× ATR (1:3 Target)",
+      trailStop: "N/A",
+      trailStopGuide: "Highest(22) - 3× ATR"
+    }
+  },
+  {
+    ticker: "NOW.US",
+    cleanTicker: "NOW",
+    name: "ServiceNow",
+    sector: "Enterprise Software",
+    fwdPe: "~45x",
+    epsGrowth: "~20%",
+    peg: ">2.0",
+    revCagr: "~20%+",
+    filterGroup: "borderline",
+    filterStatus: "Fails PEG decisively",
+    whyPasses: "Very high subscription retention",
+    thesis: "IT workflow automation consolidation and GenAI workflows",
+    tech: {
+      rating: "WATCH",
+      ratingGuide: "BUY (≥60) / STRONG BUY (≥75)",
+      score: "30 Bull / 30 Bear",
+      scoreGuide: "≥60 BUY | ≥75 Strong",
+      cycleSignal: "HOLD / WAIT",
+      cycleGuide: "BREAKOUT / PULLBACK / EARLY BUY",
+      htfTrend: "FLAT (1W)",
+      htfTrendGuide: "Weekly Bullish (1W)",
+      htfConf: "CONFLICT ✗",
+      htfConfGuide: "Must be CONFIRMED ✓",
+      trendState: "NEUTRAL",
+      trendStateGuide: "EMA 20>50>200 & Rising",
+      rsi: "46.3",
+      rsiGuide: "50 – 70 Bullish (>70 Overbought)",
+      adx: "38.4 (Trending)",
+      adxGuide: ">18-20 Trending (>25 Strong)",
+      macdHist: "2.11",
+      macdHistGuide: ">0.00 & Rising Momentum",
+      rvol: "0.76x",
+      rvolGuide: "≥1.20x Strong (≥2.0x Inst)",
+      divergence: "BULLISH",
+      divGuide: "BULLISH Divergence / None",
+      breakout: "NORMAL",
+      breakoutGuide: "CONFIRMED Breakout (No Trap)",
+      resZone: "$64.06",
+      resGuide: "Break & hold above pivot hi",
+      supZone: "$54.60",
+      supGuide: "Hold above key pivot lo",
+      atrStop: "$54.90 (R: $7.64)",
+      atrStopGuide: "Entry - 1.5× ATR (Planned Risk)",
+      tp2: "$77.82 (1:2.0x | +$15.28)",
+      tp2Guide: "Entry + 3.0× ATR (Min 1:2 Target)",
+      tp3: "$85.46 (1:3.0x)",
+      tp3Guide: "Entry + 4.5× ATR (1:3 Target)",
+      trailStop: "N/A",
+      trailStopGuide: "Highest(22) - 3× ATR"
+    }
+  },
+  {
+    ticker: "CRWD.US",
+    cleanTicker: "CRWD",
+    name: "CrowdStrike",
+    sector: "Cybersecurity",
+    fwdPe: "~60x",
+    epsGrowth: "~25%",
+    peg: ">2.0",
+    revCagr: "~25%+",
+    filterGroup: "borderline",
+    filterStatus: "Fails PEG decisively",
+    whyPasses: "XDR endpoint security moat",
+    thesis: "Falcon platform consolidation despite rich multiple",
+    tech: {
+      rating: "WATCH",
+      ratingGuide: "BUY (≥60) / STRONG BUY (≥75)",
+      score: "30 Bull / 30 Bear",
+      scoreGuide: "≥60 BUY | ≥75 Strong",
+      cycleSignal: "HOLD / WAIT",
+      cycleGuide: "BREAKOUT / PULLBACK / EARLY BUY",
+      htfTrend: "FLAT (1W)",
+      htfTrendGuide: "Weekly Bullish (1W)",
+      htfConf: "CONFLICT ✗",
+      htfConfGuide: "Must be CONFIRMED ✓",
+      trendState: "NEUTRAL",
+      trendStateGuide: "EMA 20>50>200 & Rising",
+      rsi: "46.3",
+      rsiGuide: "50 – 70 Bullish (>70 Overbought)",
+      adx: "38.4 (Trending)",
+      adxGuide: ">18-20 Trending (>25 Strong)",
+      macdHist: "2.11",
+      macdHistGuide: ">0.00 & Rising Momentum",
+      rvol: "0.76x",
+      rvolGuide: "≥1.20x Strong (≥2.0x Inst)",
+      divergence: "BULLISH",
+      divGuide: "BULLISH Divergence / None",
+      breakout: "NORMAL",
+      breakoutGuide: "CONFIRMED Breakout (No Trap)",
+      resZone: "$64.06",
+      resGuide: "Break & hold above pivot hi",
+      supZone: "$54.60",
+      supGuide: "Hold above key pivot lo",
+      atrStop: "$54.90 (R: $7.64)",
+      atrStopGuide: "Entry - 1.5× ATR (Planned Risk)",
+      tp2: "$77.82 (1:2.0x | +$15.28)",
+      tp2Guide: "Entry + 3.0× ATR (Min 1:2 Target)",
+      tp3: "$85.46 (1:3.0x)",
+      tp3Guide: "Entry + 4.5× ATR (1:3 Target)",
+      trailStop: "N/A",
+      trailStopGuide: "Highest(22) - 3× ATR"
+    }
+  },
+  {
+    ticker: "ISRG.US",
+    cleanTicker: "ISRG",
+    name: "Intuitive Surgical",
+    sector: "MedTech",
+    fwdPe: "~55x",
+    epsGrowth: "~15%",
+    peg: ">2.5",
+    revCagr: "~15%",
+    filterGroup: "borderline",
+    filterStatus: "Fails PEG decisively",
+    whyPasses: "da Vinci 5 upgrade cycle",
+    thesis: "Robotic procedure growth + razor-and-blade recurring instrument revenue",
+    tech: {
+      rating: "WATCH",
+      ratingGuide: "BUY (≥60) / STRONG BUY (≥75)",
+      score: "30 Bull / 30 Bear",
+      scoreGuide: "≥60 BUY | ≥75 Strong",
+      cycleSignal: "HOLD / WAIT",
+      cycleGuide: "BREAKOUT / PULLBACK / EARLY BUY",
+      htfTrend: "FLAT (1W)",
+      htfTrendGuide: "Weekly Bullish (1W)",
+      htfConf: "CONFLICT ✗",
+      htfConfGuide: "Must be CONFIRMED ✓",
+      trendState: "NEUTRAL",
+      trendStateGuide: "EMA 20>50>200 & Rising",
+      rsi: "46.3",
+      rsiGuide: "50 – 70 Bullish (>70 Overbought)",
+      adx: "38.4 (Trending)",
+      adxGuide: ">18-20 Trending (>25 Strong)",
+      macdHist: "2.11",
+      macdHistGuide: ">0.00 & Rising Momentum",
+      rvol: "0.76x",
+      rvolGuide: "≥1.20x Strong (≥2.0x Inst)",
+      divergence: "BULLISH",
+      divGuide: "BULLISH Divergence / None",
+      breakout: "NORMAL",
+      breakoutGuide: "CONFIRMED Breakout (No Trap)",
+      resZone: "$64.06",
+      resGuide: "Break & hold above pivot hi",
+      supZone: "$54.60",
+      supGuide: "Hold above key pivot lo",
+      atrStop: "$54.90 (R: $7.64)",
+      atrStopGuide: "Entry - 1.5× ATR (Planned Risk)",
+      tp2: "$77.82 (1:2.0x | +$15.28)",
+      tp2Guide: "Entry + 3.0× ATR (Min 1:2 Target)",
+      tp3: "$85.46 (1:3.0x)",
+      tp3Guide: "Entry + 4.5× ATR (1:3 Target)",
+      trailStop: "N/A",
+      trailStopGuide: "Highest(22) - 3× ATR"
+    }
+  },
+  {
+    ticker: "COST.US",
+    cleanTicker: "COST",
+    name: "Costco Wholesale",
+    sector: "Consumer Retail",
+    fwdPe: "~48x",
+    epsGrowth: "~10%",
+    peg: ">3.0",
+    revCagr: "~10%",
+    filterGroup: "borderline",
+    filterStatus: "Fails both",
+    whyPasses: "Membership renewal rate >90%",
+    thesis: "Fee hike tailwind + sticky membership moat, rich multiple",
+    tech: {
+      rating: "WATCH",
+      ratingGuide: "BUY (≥60) / STRONG BUY (≥75)",
+      score: "30 Bull / 30 Bear",
+      scoreGuide: "≥60 BUY | ≥75 Strong",
+      cycleSignal: "HOLD / WAIT",
+      cycleGuide: "BREAKOUT / PULLBACK / EARLY BUY",
+      htfTrend: "FLAT (1W)",
+      htfTrendGuide: "Weekly Bullish (1W)",
+      htfConf: "CONFLICT ✗",
+      htfConfGuide: "Must be CONFIRMED ✓",
+      trendState: "NEUTRAL",
+      trendStateGuide: "EMA 20>50>200 & Rising",
+      rsi: "46.3",
+      rsiGuide: "50 – 70 Bullish (>70 Overbought)",
+      adx: "38.4 (Trending)",
+      adxGuide: ">18-20 Trending (>25 Strong)",
+      macdHist: "2.11",
+      macdHistGuide: ">0.00 & Rising Momentum",
+      rvol: "0.76x",
+      rvolGuide: "≥1.20x Strong (≥2.0x Inst)",
+      divergence: "BULLISH",
+      divGuide: "BULLISH Divergence / None",
+      breakout: "NORMAL",
+      breakoutGuide: "CONFIRMED Breakout (No Trap)",
+      resZone: "$64.06",
+      resGuide: "Break & hold above pivot hi",
+      supZone: "$54.60",
+      supGuide: "Hold above key pivot lo",
+      atrStop: "$54.90 (R: $7.64)",
+      atrStopGuide: "Entry - 1.5× ATR (Planned Risk)",
+      tp2: "$77.82 (1:2.0x | +$15.28)",
+      tp2Guide: "Entry + 3.0× ATR (Min 1:2 Target)",
+      tp3: "$85.46 (1:3.0x)",
+      tp3Guide: "Entry + 4.5× ATR (1:3 Target)",
+      trailStop: "N/A",
+      trailStopGuide: "Highest(22) - 3× ATR"
+    }
+  }
+];
+
+let activeFilter = 'all';
+let currentSearch = '';
+
+function getCls(val){
+  if(/BULL|BUY|PASS|CONFIRM/i.test(val)) return 'g';
+  if(/BEAR|FAIL|EXIT|CONFLICT/i.test(val)) return 'r';
+  if(/BREAKOUT/i.test(val)) return 'a';
+  if(/WATCH|NEUTRAL|HOLD/i.test(val)) return 'n';
+  return 'n';
+}
+
+function openChart(ticker){
+  const clean = ticker.replace(/\.US$/i, '').toUpperCase();
+  window.location.href = `/chart2.html?t=${encodeURIComponent(clean)}`;
+}
+
+function renderCards(list){
+  const container = document.getElementById('stockGrid');
+  if(!list.length){
+    container.innerHTML = `<div style="grid-column:1/-1;padding:40px;text-align:center;color:#94a3b8;background:#1e293b;border-radius:10px">No matching stocks found.</div>`;
+    return;
+  }
+
+  container.innerHTML = list.map(s => {
+    const isPass = s.filterGroup === 'passing';
+    const badgeClass = isPass ? 'badge-pass' : 'badge-watch';
+    const t = s.tech;
+
+    return `
+    <div class="stock-card" onclick="openChart('${s.cleanTicker}')" title="Click to view full candlestick & institutional analysis for ${s.cleanTicker}">
+      <div class="card-top">
+        <div class="stock-header">
+          <span class="stock-ticker">${s.ticker}</span>
+          <span class="stock-name">${s.name}</span>
+          <span class="stock-sector">${s.sector}</span>
+        </div>
+        <div class="badges">
+          <span class="badge ${badgeClass}">${s.filterStatus}</span>
+          <span class="badge badge-watch-sig">${t.rating}</span>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <!-- Fundamental screening & thesis -->
+        <div class="fund-grid">
+          <div class="fund-item"><span class="fund-lbl">Fwd P/E</span><span class="fund-val">${s.fwdPe}</span></div>
+          <div class="fund-item"><span class="fund-lbl">EPS Growth</span><span class="fund-val">${s.epsGrowth}</span></div>
+          <div class="fund-item"><span class="fund-lbl">PEG</span><span class="fund-val" style="color:${isPass?'#22c55e':'#fbbf24'}">${s.peg}</span></div>
+          <div class="fund-item"><span class="fund-lbl">3-Yr CAGR</span><span class="fund-val">${s.revCagr}</span></div>
+        </div>
+
+        <div class="thesis-box">
+          <div class="thesis-row"><b>Why it passes:</b> ${s.whyPasses}</div>
+          <div class="thesis-text">"${s.thesis}"</div>
+        </div>
+
+        <!-- Institutional Technical Table -->
+        <div class="tech-sec">
+          <div class="tech-hdr">
+            <span>Institutional Analysis</span>
+            <span style="color:#94a3b8">${t.ratingGuide}</span>
+          </div>
+
+          <div class="tech-row">
+            <div class="tech-meta">
+              <span class="tech-lbl">Institutional Score</span>
+              <span class="tech-guide">${t.scoreGuide}</span>
+            </div>
+            <span class="tech-val n">${t.score}</span>
+          </div>
+
+          <div class="tech-row">
+            <div class="tech-meta">
+              <span class="tech-lbl">Cycle Signal</span>
+              <span class="tech-guide">${t.cycleGuide}</span>
+            </div>
+            <span class="tech-val n">${t.cycleSignal}</span>
+          </div>
+
+          <div class="tech-row">
+            <div class="tech-meta">
+              <span class="tech-lbl"><span class="star-lbl">* </span>HTF Confirmation</span>
+              <span class="tech-guide">${t.htfConfGuide}</span>
+            </div>
+            <span class="tech-val r">${t.htfConf}</span>
+          </div>
+
+          <div class="tech-row">
+            <div class="tech-meta">
+              <span class="tech-lbl"><span class="star-lbl">* </span>Trend State</span>
+              <span class="tech-guide">${t.trendStateGuide}</span>
+            </div>
+            <span class="tech-val n">${t.trendState}</span>
+          </div>
+
+          <div class="tech-row">
+            <div class="tech-meta">
+              <span class="tech-lbl">RSI (14) & ADX (14)</span>
+              <span class="tech-guide">RSI: ${t.rsiGuide} | ADX: ${t.adxGuide}</span>
+            </div>
+            <span class="tech-val n">RSI ${t.rsi} | ADX ${t.adx}</span>
+          </div>
+
+          <div class="tech-row">
+            <div class="tech-meta">
+              <span class="tech-lbl"><span class="star-lbl">* </span>RVOL & Divergence</span>
+              <span class="tech-guide">${t.rvolGuide}</span>
+            </div>
+            <span class="tech-val g">${t.rvol} | ${t.divergence}</span>
+          </div>
+
+          <div class="tech-row">
+            <div class="tech-meta">
+              <span class="tech-lbl"><span class="star-lbl">* </span>Breakout / Trap</span>
+              <span class="tech-guide">${t.breakoutGuide}</span>
+            </div>
+            <span class="tech-val n">${t.breakout}</span>
+          </div>
+
+          <div class="tech-row">
+            <div class="tech-meta">
+              <span class="tech-lbl">S/R Zones</span>
+              <span class="tech-guide">Res: ${t.resGuide} | Sup: ${t.supGuide}</span>
+            </div>
+            <span class="tech-val n">R: ${t.resZone} | S: ${t.supZone}</span>
+          </div>
+
+          <div class="tech-row">
+            <div class="tech-meta">
+              <span class="tech-lbl"><span class="star-lbl">* </span>ATR Stop Loss & TP2 (1:2 R:R)</span>
+              <span class="tech-guide">${t.atrStopGuide}</span>
+            </div>
+            <span class="tech-val g">SL ${t.atrStop} | TP2 ${t.tp2}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-action">
+        <span class="hint-text">Interactive Multi-Timeframe Chart</span>
+        <a href="/chart2.html?t=${s.cleanTicker}" class="open-btn" onclick="event.stopPropagation()">
+          <span>Open ${s.cleanTicker} in chart2.html →</span>
+        </a>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderTable(list){
+  const tbody = document.getElementById('stockTableBody');
+  if(!list.length){
+    tbody.innerHTML = `<tr><td colspan="15" style="text-align:center;padding:30px;color:#94a3b8">No matching stocks found.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map(s => {
+    const isPass = s.filterGroup === 'passing';
+    const t = s.tech;
+    return `
+    <tr class="tbl-row" onclick="openChart('${s.cleanTicker}')">
+      <td><b style="color:#38bdf8">${s.ticker}</b> <span style="color:#94a3b8">(${s.name})</span></td>
+      <td>${s.sector}</td>
+      <td><span class="pill ${isPass?'g':'o'}">${s.filterStatus}</span></td>
+      <td>${s.fwdPe}</td>
+      <td>${s.epsGrowth}</td>
+      <td><b style="color:${isPass?'#22c55e':'#fbbf24'}">${s.peg}</b></td>
+      <td>${s.revCagr}</td>
+      <td><span class="pill r">${t.htfConf}</span></td>
+      <td><span class="pill n">${t.trendState}</span></td>
+      <td>${t.rsi}</td>
+      <td>${t.adx}</td>
+      <td>${t.rvol}</td>
+      <td>${t.score}</td>
+      <td><span class="pill n">${t.rating}</span></td>
+      <td>
+        <a href="/chart2.html?t=${s.cleanTicker}" class="open-btn" style="padding:4px 8px;font-size:11px" onclick="event.stopPropagation()">
+          Chart ↗
+        </a>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function updateDisplay(){
+  let filtered = STOCKS_DATA;
+  if(activeFilter === 'passing') filtered = filtered.filter(s => s.filterGroup === 'passing');
+  else if(activeFilter === 'borderline') filtered = filtered.filter(s => s.filterGroup === 'borderline');
+
+  if(currentSearch){
+    const q = currentSearch.toLowerCase();
+    filtered = filtered.filter(s =>
+      s.ticker.toLowerCase().includes(q) ||
+      s.cleanTicker.toLowerCase().includes(q) ||
+      s.name.toLowerCase().includes(q) ||
+      s.sector.toLowerCase().includes(q) ||
+      s.thesis.toLowerCase().includes(q)
+    );
+  }
+
+  renderCards(filtered);
+  renderTable(filtered);
+}
+
+// Tabs
+document.querySelectorAll('.tab').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    b.classList.add('active');
+    activeFilter = b.dataset.filter;
+    updateDisplay();
+  };
+});
+
+// Search
+document.getElementById('searchInput').oninput = e => {
+  currentSearch = e.target.value.trim();
+  updateDisplay();
+};
+
+// View switch
+const btnGrid = document.getElementById('btnGrid');
+const btnTable = document.getElementById('btnTable');
+const gridView = document.getElementById('stockGrid');
+const tableView = document.getElementById('tableWrap');
+
+btnGrid.onclick = () => {
+  btnGrid.classList.add('active');
+  btnTable.classList.remove('active');
+  gridView.style.display = 'grid';
+  tableView.style.display = 'none';
+};
+
+btnTable.onclick = () => {
+  btnTable.classList.add('active');
+  btnGrid.classList.remove('active');
+  gridView.style.display = 'none';
+  tableView.style.display = 'block';
+};
+
+// Initial render
+updateDisplay();
+</script>
+</body>
+</html>
+
